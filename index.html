@@ -17,7 +17,7 @@
 <meta property="og:description" content="做完即判，错题自动进本，按记忆曲线安排复习。">
 <meta property="og:image" content="og-cover.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <div class="app" id="app">
@@ -40,7 +40,7 @@
         </button>
         <div class="course-body">
           <a class="nav-item active" data-view="home">总览</a>
-          <a class="nav-item" data-view="practice">开始练习</a>
+          <a class="nav-item" data-view="start">开始练习</a>
           <a class="nav-item" data-view="wrong">错题本 <b id="badge-wrong" class="pill">0</b></a>
           <a class="nav-item" data-view="review">记忆曲线 <b id="badge-due" class="pill">0</b></a>
           <a class="nav-item" data-view="stats">学习统计</a>
@@ -64,7 +64,7 @@
       <div class="crumb"><span id="crumb-course">新时代期末练习</span><i>/</i><span id="crumb-view">总览</span></div>
       <div class="top-right">
         <span class="streak" id="top-streak">连续 0 天</span>
-        <button class="icon-btn" id="btn-theme" title="切换深色模式">◐</button>
+        <button class="icon-btn" id="btn-theme" title="更换皮肤">◐</button>
         <button class="ghost-btn" id="btn-install" hidden>安装到桌面</button>
         <button class="ghost-btn" id="btn-menu">菜单</button>
       </div>
@@ -106,30 +106,68 @@
         </div>
       </div>
 
-      <div class="panel">
-        <div class="panel-head"><h2>章节掌握度</h2><span class="muted" id="ch-tip">按已作答题目的正确率</span></div>
-        <div class="chlist" id="chlist"></div>
+      <div class="entries">
+        <button class="entry" id="entry-start"><b>继续练习</b><span>智能推荐队列</span></button>
+        <button class="entry" id="entry-wrong"><b>错题重练</b><span>在册 <i id="entry-wrong-n">0</i> 题</span></button>
+        <button class="entry" id="entry-review"><b>今日复习</b><span><i id="entry-review-n">0</i> 题到期</span></button>
       </div>
 
-      <div class="panel two">
-        <div>
-          <div class="panel-head"><h2>练习方式</h2></div>
-          <div class="modes">
-            <button class="mode" data-mode="recommend"><b>智能推荐</b><span>到期复习 + 错题 + 未做 + 薄弱章节</span></button>
-            <button class="mode" data-mode="chapter"><b>按章练习</b><span>任选导论或十章</span></button>
-            <button class="mode" data-mode="random"><b>随机 20 题</b><span>快速自测</span></button>
-            <button class="mode" data-mode="wrong"><b>错题重练</b><span>只做错过的题</span></button>
-            <button class="mode" data-mode="multi"><b>只练多选</b><span>多选题失分最多，单独刷</span></button>
-            <button class="mode" data-mode="judge"><b>只练判断</b><span>易错点集中检验</span></button>
+      <div class="panel">
+        <div class="panel-head"><h2>章节进度</h2><button class="link" id="link-all-ch">全部章节 →</button></div>
+        <div class="chlist" id="chlist"></div>
+      </div>
+    </section>
+
+
+    <section class="view" id="view-start" hidden>
+      <div class="start-head">
+        <h2>开始练习</h2>
+        <div class="seg" id="start-seg">
+          <button class="on" data-tab="rec">推荐</button>
+          <button data-tab="ch">按章</button>
+          <button data-tab="rand">随机</button>
+          <button data-tab="spec">专项</button>
+        </div>
+      </div>
+
+      <div class="tabpane" data-pane="rec">
+        <div class="panel">
+          <div class="panel-head"><h2>智能推荐</h2><span class="muted">到期 → 错题 → 未做 → 薄弱章节</span></div>
+          <div class="recgrid" id="recgrid"></div>
+          <div class="row">
+            <button class="primary" id="btn-rec-start">开始这一组</button>
+            <span class="muted small">每组 <b id="rec-size">20</b> 题</span>
+            <button class="filebtn" id="rec-size-btn">改题量</button>
           </div>
         </div>
-        <div class="tipbox">
-          <h3>怎么用</h3>
-          <ol>
-            <li>每天先做“今日复习”，再开新题；</li>
-            <li>判断题与单选题答错即入错题本；</li>
-            <li>连续两次答对，题目自动出本。</li>
-          </ol>
+      </div>
+
+      <div class="tabpane" data-pane="ch" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>按章练习</h2><span class="muted">点一章直接开始</span></div>
+          <div class="chgrid" id="chgrid"></div>
+        </div>
+      </div>
+
+      <div class="tabpane" data-pane="rand" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>随机自测</h2><span class="muted">从全库抽题</span></div>
+          <div class="randrow">
+            <button class="mode" data-n="10"><b>10 题</b><span>碎片时间</span></button>
+            <button class="mode" data-n="20"><b>20 题</b><span>常规一组</span></button>
+            <button class="mode" data-n="50"><b>50 题</b><span>整块时间</span></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabpane" data-pane="spec" hidden>
+        <div class="panel">
+          <div class="panel-head"><h2>专项突破</h2><span class="muted">按题型集中刷</span></div>
+          <div class="randrow">
+            <button class="mode" data-type="single"><b>单选</b><span id="cnt-single">—</span></button>
+            <button class="mode" data-type="multi"><b>多选</b><span id="cnt-multi">—</span></button>
+            <button class="mode" data-type="judge"><b>判断</b><span id="cnt-judge">—</span></button>
+          </div>
         </div>
       </div>
     </section>
@@ -200,6 +238,11 @@
         <div class="panel-head"><h2>数据与设置</h2></div>
         <p class="muted">所有记录保存在本机浏览器（localStorage），不上传服务器。</p>
         <div class="row">
+          <label class="muted">外观</label>
+          <button class="filebtn" id="btn-skin-page">更换皮肤</button>
+          <span class="muted small" id="skin-current"></span>
+        </div>
+        <div class="row">
           <label class="muted">每日目标</label>
           <input class="num" id="set-target" type="number" min="5" max="200" step="5">
           <span class="muted small">题／天（用于首页进度环）</span>
@@ -223,7 +266,7 @@
   </div>
 </div>
 
-<script src="data.js"></script>
-<script src="app.js"></script>
+<script src="data.js?v=15"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>
