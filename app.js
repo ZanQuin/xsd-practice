@@ -17,7 +17,7 @@ const Store = {
     this.db.settings ||= {};
     this.db.settings.size ||= 20;
     this.db.settings.target ||= 30;
-    this.db.settings.theme ||= 'light';
+    this.db.settings.skin ||= (this.db.settings.theme === 'dark' ? 'ink' : 'classic');
     return this.db;
   },
   save() {
@@ -45,10 +45,23 @@ function updateBadges() {
   if (bd) bd.textContent = d;
 }
 
-function applyTheme() {
-  document.documentElement.setAttribute('data-theme', DB.settings.theme === 'dark' ? 'dark' : 'light');
+const SKINS = [
+  { id: 'classic', name: '硃红', desc: '米白 + 深红，默认', bg: '#f5f2ea', fg: '#8c1d18', dot: '#b9964f' },
+  { id: 'ink',     name: '夜墨', desc: '深底暖字，夜里不刺眼', bg: '#151412', fg: '#d4574a', dot: '#d8b271' },
+  { id: 'jade',    name: '竹青', desc: '清透绿，久看不累', bg: '#edf3ef', fg: '#2f6b4f', dot: '#a98a46' },
+  { id: 'indigo',  name: '靛蓝', desc: '学术冷调，偏书卷气', bg: '#eef1f8', fg: '#2b4a8b', dot: '#8a76b5' },
+  { id: 'clay',    name: '陶土', desc: '暖沙赭石，纸质手感', bg: '#f8f0e6', fg: '#a4552f', dot: '#b8873f' },
+  { id: 'mono',    name: '松烟', desc: '灰白 + 墨黑，最克制', bg: '#f2f2f0', fg: '#232323', dot: '#8d8d86' }
+];
+
+function applySkin() {
+  const id = DB.settings.skin || 'classic';
+  document.documentElement.setAttribute('data-skin', id);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const sk = SKINS.find(x => x.id === id);
+  if (meta && sk) meta.setAttribute('content', sk.bg);
   const b = $('#btn-theme');
-  if (b) b.textContent = DB.settings.theme === 'dark' ? '☀' : '◐';
+  if (b) b.textContent = '◐';
 }
 
 function qState(id) { return DB.q[id] || (DB.q[id] = { seen: 0, right: 0, wrong: 0, streak: 0, last: 0 }); }
@@ -111,18 +124,19 @@ function recommend(n = 20) {
 }
 
 /* ---------- 视图 ---------- */
-const views = ['home', 'practice', 'wrong', 'review', 'stats', 'settings'];
+const views = ['home', 'start', 'practice', 'wrong', 'review', 'stats', 'settings'];
 let current = 'home';
 
 function go(view, opts = {}) {
   current = view;
   views.forEach(v => { const el = $('#view-' + v); if (el) el.hidden = (v !== view); });
   $$('.nav-item').forEach(a => a.classList.toggle('active', a.dataset.view === view));
-  const label = { home: '总览', practice: '开始练习', wrong: '错题本', review: '记忆曲线', stats: '学习统计', settings: '数据与设置' }[view] || '';
+  const label = { home: '总览', start: '开始练习', practice: '答题中', wrong: '错题本', review: '记忆曲线', stats: '学习统计', settings: '数据与设置' }[view] || '';
   $('#crumb-view').textContent = label;
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  window.scrollTo(0, 0);
   updateBadges();
   if (view === 'home') renderHome();
+  if (view === 'start') renderStart();
   if (view === 'wrong') renderWrong();
   if (view === 'review') renderReview();
   if (view === 'stats') renderStats();
@@ -176,7 +190,9 @@ function renderHome() {
       '<div class="flb">' + lb + '</div></div>';
   }).join('');
 
-  const rows = chapterStats().map(c => {
+  const all = chapterStats();
+  const weak = all.filter(c => c.seen > 0).sort((a, b) => a.acc - b.acc).slice(0, 3);
+  const rows = (weak.length ? weak : all.slice(0, 3)).map(c => {
     const pct = c.acc === null ? 0 : c.acc;
     const cls = c.acc === null ? '' : (pct < 60 ? 'low' : pct < 80 ? 'mid' : '');
     return `<div class="chrow">
@@ -185,7 +201,10 @@ function renderHome() {
       <div class="pct">${c.acc === null ? '未做' : pct + '%'}</div>
     </div>`;
   }).join('');
-  $('#chlist').innerHTML = rows;
+  $('#chlist').innerHTML = rows + (weak.length ? '' : '<p class="muted small" style="margin:6px 0 0">还没有作答记录，先去练一组吧。</p>');
+  const ew = $('#entry-wrong-n'), er = $('#entry-review-n');
+  if (ew) ew.textContent = wrongIds().length;
+  if (er) er.textContent = dueIds().length;
 }
 
 function streak() {
@@ -198,11 +217,39 @@ function streak() {
   return n;
 }
 
+/* ---------- 开始练习页 ---------- */
+function renderStart() {
+  const due = dueIds().length, wr = wrongIds().length;
+  const unseen = QS.filter(q => !DB.q[q.id]?.seen).length;
+  const rg = $('#recgrid');
+  if (rg) rg.innerHTML = [
+    [due, '今日到期'], [wr, '错题在册'], [unseen, '还没做过'], [DB.settings.size, '本组题量']
+  ].map(([v, k]) => `<div class="reccell"><b>${v}</b><span>${k}</span></div>`).join('');
+  const rs = $('#rec-size'); if (rs) rs.textContent = DB.settings.size;
+
+  const cg = $('#chgrid');
+  if (cg) {
+    cg.innerHTML = chapterStats().map(c => {
+      const pct = c.acc === null ? 0 : c.acc;
+      return `<button class="chitem" data-ch="${c.no}"><b>${esc(shortName(c.no))}</b>
+        <span>${c.total} 题 · ${c.seen ? c.seen + ' 已做 · ' + pct + '%' : '未做'}</span>
+        <div class="mini"><i style="width:${c.seen ? Math.max(3, pct) : 0}%"></i></div></button>`;
+    }).join('');
+    cg.querySelectorAll('.chitem').forEach(b => b.onclick = () => {
+      const ch = +b.dataset.ch;
+      startQuiz(QS.filter(q => q.ch === ch).map(q => q.id), shortName(ch));
+    });
+  }
+  const cnt = { single: 0, multi: 0, judge: 0 };
+  QS.forEach(q => cnt[q.type]++);
+  ['single', 'multi', 'judge'].forEach(t => { const el = $('#cnt-' + t); if (el) el.textContent = cnt[t] + ' 题'; });
+}
+
 /* ---------- 练习 ---------- */
 let S = null;
 
 function startQuiz(ids, title) {
-  if (!ids.length) { alert('没有可用的题目。'); return; }
+  if (!ids.length) { toast('没有可用的题目'); return; }
   S = { ids, i: 0, right: 0, done: 0, sel: new Set(), locked: false, t0: Date.now(), title };
   go('practice');
   renderQ();
@@ -393,12 +440,31 @@ function renderStats() {
 function renderSettings() {
   $('#store-info').textContent = `本机已记录：${Object.keys(DB.q).length} 题、${DB.log.length} 次作答，占用约 ${(JSON.stringify(DB).length / 1024).toFixed(1)} KB。`;
   const t = $('#set-target'); if (t) t.value = DB.settings.target || 30;
+  const cur = SKINS.find(x => x.id === (DB.settings.skin || 'classic')) || SKINS[0];
+  const skb = $('#skin-current');
+  if (skb) skb.textContent = '当前：' + cur.name + '　（点击换肤）';
   const fn = Object.keys(DB.flags || {}).length;
   const fi = $('#flag-info');
   if (fi) fi.textContent = fn ? `已标记 ${fn} 道有疑问的题，导出记录时会一起带走。` : '遇到题干或答案有问题，练习页点“⚠ 题目有误”。';
 }
 
 /* ---------- 弹窗 ---------- */
+function openSkinPick() {
+  const body = $('#modal-body');
+  $('#modal-title').textContent = '选择皮肤';
+  const cur = DB.settings.skin || 'classic';
+  body.innerHTML = '<div class="skins">' + SKINS.map(k =>
+    '<button class="skin ' + (k.id === cur ? 'on' : '') + '" data-skin-id="' + k.id + '">' +
+    '<span class="sw" style="background:' + k.bg + '"><i style="background:' + k.fg + '"></i></span>' +
+    '<span><b>' + k.name + '</b><span>' + k.desc + '</span></span></button>'
+  ).join('') + '</div>';
+  $('#modal').hidden = false;
+  body.querySelectorAll('.skin').forEach(b => b.onclick = () => {
+    DB.settings.skin = b.dataset.skinId; Store.save(); applySkin();
+    $('#modal').hidden = true;
+  });
+}
+
 function openChapterPick() {
   const body = $('#modal-body');
   body.innerHTML = CH.map(c => {
@@ -418,17 +484,12 @@ function openChapterPick() {
 function bind() {
   $$('.nav-item').forEach(a => a.onclick = e => {
     e.preventDefault();
-    if (a.dataset.view === 'practice') {
-      if (S) { go('practice'); renderQ(); } else { startQuiz(recommend(DB.settings.size), '智能推荐'); }
-      return;
-    }
     go(a.dataset.view);
   });
   $('#btn-settings').onclick = () => go('settings');
-  $('#btn-theme').onclick = () => {
-    DB.settings.theme = DB.settings.theme === 'dark' ? 'light' : 'dark';
-    Store.save(); applyTheme();
-  };
+  $('#btn-theme').onclick = openSkinPick;
+  const skbtn = $('#btn-skin-page');
+  if (skbtn) skbtn.onclick = openSkinPick;
   $$('#wrong-chips .chip').forEach(c => c.onclick = () => {
     $$('#wrong-chips .chip').forEach(x => x.classList.toggle('on', x === c));
     wf.type = c.dataset.f; renderWrong();
@@ -447,24 +508,33 @@ function bind() {
   };
   $('#btn-menu').onclick = () => $('#side').classList.toggle('open');
   $('#btn-continue').onclick = () => startQuiz(recommend(DB.settings.size), '智能推荐');
-  $$('.mode').forEach(b => b.onclick = () => {
-    const m = b.dataset.mode;
-    if (m === 'recommend') startQuiz(recommend(DB.settings.size), '智能推荐');
-    if (m === 'chapter') openChapterPick();
-    if (m === 'random') startQuiz(shuffle(QS.map(q => q.id)).slice(0, 20), '随机 20 题');
-    if (m === 'multi') startQuiz(shuffle(QS.filter(q => q.type === 'multi').map(q => q.id)).slice(0, 20), '多选专项');
-    if (m === 'judge') startQuiz(shuffle(QS.filter(q => q.type === 'judge').map(q => q.id)).slice(0, 20), '判断专项');
-    if (m === 'wrong') {
-      const ids = wrongIds();
-      if (!ids.length) return alert('错题本是空的。');
-      startQuiz(ids, '错题重练');
-    }
+  $('#entry-start').onclick = () => go('start');
+  $('#entry-wrong').onclick = () => go('wrong');
+  $('#entry-review').onclick = () => go('review');
+  $('#link-all-ch').onclick = () => { go('start'); switchTab('ch'); };
+  $$('#start-seg button').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+  $('#btn-rec-start').onclick = () => startQuiz(recommend(DB.settings.size), '智能推荐');
+  $('#rec-size-btn').onclick = () => {
+    const order = [10, 20, 30, 50];
+    const i = order.indexOf(DB.settings.size);
+    DB.settings.size = order[(i + 1) % order.length];
+    Store.save(); renderStart();
+  };
+  $$('#view-start .tabpane[data-pane="rand"] .mode').forEach(b => b.onclick = () => {
+    const n = +b.dataset.n;
+    startQuiz(shuffle(QS.map(q => q.id)).slice(0, n), '随机 ' + n + ' 题');
   });
-  $('#btn-quit').onclick = () => { if (confirm('退出当前练习？已作答的记录会保留。')) { S = null; go('home'); } };
+  $$('#view-start .tabpane[data-pane="spec"] .mode').forEach(b => b.onclick = () => {
+    const t = b.dataset.type;
+    const name = { single: '单选', multi: '多选', judge: '判断' }[t];
+    startQuiz(shuffle(QS.filter(q => q.type === t).map(q => q.id)).slice(0, 20), name + '专项');
+  });
+  const quitQuiz = () => { S = null; go('start'); toast('已退出，作答记录已保存'); };
+  $('#btn-quit').onclick = quitQuiz;
   $('#btn-submit').onclick = () => { if (S && S.sel.size) judge(byId.get(S.ids[S.i])); };
   $('#btn-next').onclick = nextQ;
-  $('#btn-redo-wrong').onclick = () => { const ids = wrongIds(); if (!ids.length) return alert('错题本是空的。'); startQuiz(ids, '错题重练'); };
-  $('#btn-review-now').onclick = () => { const ids = dueIds(); if (!ids.length) return alert('今天没有到期题目。'); startQuiz(ids, '到期复习'); };
+  $('#btn-redo-wrong').onclick = () => { const ids = wrongIds(); if (!ids.length) return toast('错题本是空的'); startQuiz(ids, '错题重练'); };
+  $('#btn-review-now').onclick = () => { const ids = dueIds(); if (!ids.length) return toast('今天没有到期题目'); startQuiz(ids, '到期复习'); };
   $('#modal-x').onclick = () => $('#modal').hidden = true;
   $('#modal').onclick = e => { if (e.target.id === 'modal') $('#modal').hidden = true; };
   $('#btn-export').onclick = () => {
@@ -479,15 +549,23 @@ function bind() {
     try {
       const data = JSON.parse(await f.text());
       if (!data || typeof data !== 'object') throw new Error('格式不对');
-      Object.assign(DB, data); Store.save(); go('home'); alert('导入成功。');
-    } catch (err) { alert('导入失败：' + err.message); }
+      Object.assign(DB, data); Store.save(); go('home'); toast('导入成功');
+    } catch (err) { toast('导入失败：' + err.message); }
   };
+  let resetArmed = -1e12;
   $('#btn-reset').onclick = () => {
-    if (!confirm('清空所有练习记录、错题与复习进度？此操作不可撤销。')) return;
+    const b = $('#btn-reset');
+    if (Date.now() - resetArmed > 4000) {
+      resetArmed = Date.now();
+      b.textContent = '再点一次确认清空'; b.classList.add('armed');
+      setTimeout(() => { b.textContent = '清空全部记录'; b.classList.remove('armed'); }, 4000);
+      return;
+    }
     localStorage.removeItem(KEY);
     location.reload();
   };
   document.addEventListener('keydown', e => {
+    if (current === 'practice' && S && e.key === 'Escape') { quitQuiz(); return; }
     if (current !== 'practice' || !S) return;
     const q = byId.get(S.ids[S.i]);
     if (!q) return;
@@ -503,11 +581,29 @@ function bind() {
   });
 }
 
+function switchTab(tab) {
+  $$('#start-seg button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $$('#view-start .tabpane').forEach(p => { p.hidden = p.dataset.pane !== tab; });
+}
+
+function toast(msg) {
+  let t = document.getElementById('banner');
+  if (!t) {
+    t = document.createElement('div');
+    t.id = 'banner'; t.className = 'banner';
+    const host = document.querySelector('.view:not([hidden])') || document.querySelector('.main');
+    host.insertBefore(t, host.firstChild);
+  }
+  t.textContent = msg;
+  clearTimeout(t._h);
+  t._h = setTimeout(() => t.remove(), 2500);
+}
+
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0;[a[i], a[j]] = [a[j], a[i]]; } return a; }
 
 /* ---------- 启动 ---------- */
 bind();
-applyTheme();
+applySkin();
 go('home');
 
 // PWA：注册 Service Worker（file:// 下会静默失败，不影响使用）
