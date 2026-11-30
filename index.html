@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>新时代期末练习 · 课程练习中心</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="side" id="side">
+    <div class="brand">
+      <div class="brand-mark">习</div>
+      <div class="brand-text">
+        <strong>课程练习中心</strong>
+        <span>Course Practice</span>
+      </div>
+    </div>
+
+    <nav class="nav">
+      <div class="nav-sec">课程板块</div>
+      <div class="course active" data-course="xsd">
+        <button class="course-head" data-toggle>
+          <span class="dot"></span>
+          <span class="course-name">新时代期末练习</span>
+          <span class="caret">▾</span>
+        </button>
+        <div class="course-body">
+          <a class="nav-item active" data-view="home">总览</a>
+          <a class="nav-item" data-view="practice">开始练习</a>
+          <a class="nav-item" data-view="wrong">错题本 <b id="badge-wrong" class="pill">0</b></a>
+          <a class="nav-item" data-view="review">记忆曲线 <b id="badge-due" class="pill">0</b></a>
+          <a class="nav-item" data-view="stats">学习统计</a>
+        </div>
+      </div>
+
+      <div class="nav-sec">其他课程<span class="hint">预留</span></div>
+      <div class="course ghost"><button class="course-head" disabled><span class="dot"></span><span class="course-name">马克思主义基本原理</span></button></div>
+      <div class="course ghost"><button class="course-head" disabled><span class="dot"></span><span class="course-name">毛泽东思想和中国特色社会主义理论体系概论</span></button></div>
+      <div class="course ghost"><button class="course-head" disabled><span class="dot"></span><span class="course-name">中国近现代史纲要</span></button></div>
+    </nav>
+
+    <div class="side-foot">
+      <button class="link" id="btn-settings">数据与设置</button>
+      <div class="ver">v1.0 · 406 题</div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="crumb"><span id="crumb-course">新时代期末练习</span><i>/</i><span id="crumb-view">总览</span></div>
+      <div class="top-right">
+        <span class="streak" id="top-streak">连续 0 天</span>
+        <button class="ghost-btn" id="btn-menu">菜单</button>
+      </div>
+    </header>
+
+    <section class="view" id="view-home">
+      <div class="hero">
+        <div>
+          <div class="eyebrow">新时代中国特色社会主义理论与实践</div>
+          <h1>新时代期末练习</h1>
+          <p class="sub">406 道题，覆盖导论与十章内容。做完即判，错题自动进本，按记忆曲线安排复习。</p>
+        </div>
+        <button class="primary big" id="btn-continue">开始今日练习</button>
+      </div>
+
+      <div class="cards">
+        <div class="card stat"><div class="k">今日待复习</div><div class="v" id="s-due">0</div><div class="t">按记忆曲线到期</div></div>
+        <div class="card stat"><div class="k">累计作答</div><div class="v" id="s-done">0</div><div class="t" id="s-done-t">共 406 题</div></div>
+        <div class="card stat"><div class="k">正确率</div><div class="v" id="s-acc">—</div><div class="t" id="s-acc-t">尚无记录</div></div>
+        <div class="card stat"><div class="k">错题在册</div><div class="v" id="s-wrong">0</div><div class="t">连续答对 2 次出本</div></div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head"><h2>章节掌握度</h2><span class="muted" id="ch-tip">按已作答题目的正确率</span></div>
+        <div class="chlist" id="chlist"></div>
+      </div>
+
+      <div class="panel two">
+        <div>
+          <div class="panel-head"><h2>练习方式</h2></div>
+          <div class="modes">
+            <button class="mode" data-mode="recommend"><b>智能推荐</b><span>到期复习 + 错题 + 未做 + 薄弱章节</span></button>
+            <button class="mode" data-mode="chapter"><b>按章练习</b><span>任选导论或十章</span></button>
+            <button class="mode" data-mode="random"><b>随机 20 题</b><span>快速自测</span></button>
+            <button class="mode" data-mode="wrong"><b>错题重练</b><span>只做错过的题</span></button>
+            <button class="mode" data-mode="multi"><b>只练多选</b><span>多选题失分最多，单独刷</span></button>
+            <button class="mode" data-mode="judge"><b>只练判断</b><span>易错点集中检验</span></button>
+          </div>
+        </div>
+        <div class="tipbox">
+          <h3>怎么用</h3>
+          <ol>
+            <li>每天先做“今日复习”，再开新题；</li>
+            <li>判断题与单选题答错即入错题本；</li>
+            <li>连续两次答对，题目自动出本。</li>
+          </ol>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-practice" hidden>
+      <div class="quiz-top">
+        <button class="link" id="btn-quit">← 退出练习</button>
+        <div class="quiz-meta"><span id="q-counter">1 / 20</span><span id="q-timer">00:00</span></div>
+      </div>
+      <div class="bar"><i id="q-bar"></i></div>
+
+      <div class="qcard" id="qcard">
+        <div class="qhead"><span class="qtag" id="q-tag">单选题</span><span class="qch" id="q-ch">导论</span></div>
+        <h2 class="qstem" id="q-stem"></h2>
+        <div class="opts" id="q-opts"></div>
+        <div class="qfoot">
+          <button class="primary" id="btn-submit" hidden>提交答案</button>
+          <button class="primary" id="btn-next" hidden>下一题 →</button>
+          <span class="muted" id="q-hint">选择后立即判定</span>
+        </div>
+        <div class="expl" id="q-exp" hidden>
+          <div class="expl-row"><span class="label">正确答案</span><b id="exp-ans"></b></div>
+          <div class="expl-row"><span class="label">解析</span><span id="exp-text"></span></div>
+          <div class="expl-row"><span class="label">出处</span><span id="exp-ref"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="view-wrong" hidden>
+      <div class="panel">
+        <div class="panel-head"><h2>错题本</h2><button class="primary" id="btn-redo-wrong">重练全部</button></div>
+        <div id="wrong-list" class="wlist"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-review" hidden>
+      <div class="panel">
+        <div class="panel-head"><h2>记忆曲线</h2><button class="primary" id="btn-review-now">开始复习</button></div>
+        <p class="muted">按 SM-2 简化算法安排：答对间隔依次为 1、3、7、15、30 天，答错回到 10 分钟后重来。</p>
+        <div class="review-grid" id="review-grid"></div>
+        <div id="due-list" class="wlist"></div>
+      </div>
+    </section>
+
+    <section class="view" id="view-stats" hidden>
+      <div class="cards">
+        <div class="card stat"><div class="k">已作答</div><div class="v" id="st-done">0</div></div>
+        <div class="card stat"><div class="k">正确率</div><div class="v" id="st-acc">—</div></div>
+        <div class="card stat"><div class="k">今日</div><div class="v" id="st-today">0</div></div>
+        <div class="card stat"><div class="k">连续天数</div><div class="v" id="st-streak">0</div></div>
+      </div>
+      <div class="panel"><div class="panel-head"><h2>近 7 日</h2></div><div class="chart" id="chart7"></div></div>
+      <div class="panel"><div class="panel-head"><h2>章节正确率</h2></div><div class="chlist" id="st-chlist"></div></div>
+    </section>
+
+    <section class="view" id="view-settings" hidden>
+      <div class="panel">
+        <div class="panel-head"><h2>数据与设置</h2></div>
+        <p class="muted">所有记录保存在本机浏览器（localStorage），不上传服务器。</p>
+        <div class="row">
+          <button class="primary" id="btn-export">导出记录</button>
+          <label class="filebtn">导入记录<input type="file" id="file-import" accept="application/json"></label>
+          <button class="danger" id="btn-reset">清空全部记录</button>
+        </div>
+        <div class="row muted small" id="store-info"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-box">
+    <div class="modal-head"><h3 id="modal-title">选择章节</h3><button class="x" id="modal-x">×</button></div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
