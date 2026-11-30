@@ -4,6 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>新时代期末练习 · 课程练习中心</title>
+<meta name="theme-color" content="#8c1d18">
+<meta name="description" content="《新时代中国特色社会主义理论与实践》406 题练习：即时判分、错题本、记忆曲线、章节统计。">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png" sizes="192x192">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta property="og:type" content="website">
+<meta property="og:title" content="新时代期末练习 · 406 题">
+<meta property="og:description" content="做完即判，错题自动进本，按记忆曲线安排复习。">
+<meta property="og:image" content="og-cover.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -42,7 +55,7 @@
 
     <div class="side-foot">
       <button class="link" id="btn-settings">数据与设置</button>
-      <div class="ver">v1.0 · 406 题</div>
+      <div class="ver">v1.1 · 406 题</div>
     </div>
   </aside>
 
@@ -51,6 +64,8 @@
       <div class="crumb"><span id="crumb-course">新时代期末练习</span><i>/</i><span id="crumb-view">总览</span></div>
       <div class="top-right">
         <span class="streak" id="top-streak">连续 0 天</span>
+        <button class="icon-btn" id="btn-theme" title="切换深色模式">◐</button>
+        <button class="ghost-btn" id="btn-install" hidden>安装到桌面</button>
         <button class="ghost-btn" id="btn-menu">菜单</button>
       </div>
     </header>
@@ -70,6 +85,25 @@
         <div class="card stat"><div class="k">累计作答</div><div class="v" id="s-done">0</div><div class="t" id="s-done-t">共 406 题</div></div>
         <div class="card stat"><div class="k">正确率</div><div class="v" id="s-acc">—</div><div class="t" id="s-acc-t">尚无记录</div></div>
         <div class="card stat"><div class="k">错题在册</div><div class="v" id="s-wrong">0</div><div class="t">连续答对 2 次出本</div></div>
+      </div>
+
+      <div class="panel two">
+        <div>
+          <div class="panel-head"><h2>今日目标</h2><span class="muted" id="goal-tip">每天 30 题</span></div>
+          <div class="goalwrap">
+            <svg class="ring" viewBox="0 0 120 120" width="132" height="132">
+              <circle cx="60" cy="60" r="50" fill="none" stroke="#ece4d4" stroke-width="10"/>
+              <circle id="ring-fg" cx="60" cy="60" r="50" fill="none" stroke="#8c1d18" stroke-width="10"
+                stroke-linecap="round" transform="rotate(-90 60 60)" stroke-dasharray="314" stroke-dashoffset="314"/>
+            </svg>
+            <div class="goaltext"><b id="goal-num">0</b><span id="goal-total">/ 30 题</span>
+              <em id="goal-hint">做起来</em></div>
+          </div>
+        </div>
+        <div>
+          <div class="panel-head"><h2>未来 7 天复习量</h2><span class="muted">按记忆曲线到期</span></div>
+          <div class="forecast" id="forecast"></div>
+        </div>
       </div>
 
       <div class="panel">
@@ -115,6 +149,7 @@
           <button class="primary" id="btn-submit" hidden>提交答案</button>
           <button class="primary" id="btn-next" hidden>下一题 →</button>
           <span class="muted" id="q-hint">选择后立即判定</span>
+          <button class="link flag" id="btn-flag" title="这题有问题？">⚠ 题目有误</button>
         </div>
         <div class="expl" id="q-exp" hidden>
           <div class="expl-row"><span class="label">正确答案</span><b id="exp-ans"></b></div>
@@ -127,6 +162,15 @@
     <section class="view" id="view-wrong" hidden>
       <div class="panel">
         <div class="panel-head"><h2>错题本</h2><button class="primary" id="btn-redo-wrong">重练全部</button></div>
+        <div class="wbar">
+          <div class="chips" id="wrong-chips">
+            <button class="chip on" data-f="all">全部</button>
+            <button class="chip" data-f="single">单选</button>
+            <button class="chip" data-f="multi">多选</button>
+            <button class="chip" data-f="judge">判断</button>
+          </div>
+          <input class="search" id="wrong-search" placeholder="搜索题干关键词…">
+        </div>
         <div id="wrong-list" class="wlist"></div>
       </div>
     </section>
@@ -155,6 +199,12 @@
       <div class="panel">
         <div class="panel-head"><h2>数据与设置</h2></div>
         <p class="muted">所有记录保存在本机浏览器（localStorage），不上传服务器。</p>
+        <div class="row">
+          <label class="muted">每日目标</label>
+          <input class="num" id="set-target" type="number" min="5" max="200" step="5">
+          <span class="muted small">题／天（用于首页进度环）</span>
+        </div>
+        <div class="row muted small" id="flag-info"></div>
         <div class="row">
           <button class="primary" id="btn-export">导出记录</button>
           <label class="filebtn">导入记录<input type="file" id="file-import" accept="application/json"></label>
