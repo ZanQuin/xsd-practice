@@ -162,3 +162,73 @@ body{
   .chrow{grid-template-columns:120px 1fr 46px}
   .review-grid{grid-template-columns:1fr 1fr}
 }
+
+/* ---------- 深色模式 ---------- */
+html[data-theme="dark"]{
+  --bg:#151412; --card:#1d1b18; --ink:#ede8dc; --muted:#9c9486; --line:#312d26;
+  --red-soft:#3a1f1d; --green-soft:#1d2f27;
+}
+html[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
+html[data-theme="dark"] .topbar{background:rgba(21,20,18,.9)}
+html[data-theme="dark"] .track{background:#2a261f}
+html[data-theme="dark"] .opt{background:#221f1b;border-color:#332e27}
+html[data-theme="dark"] .opt:hover{background:#282420}
+html[data-theme="dark"] .opt .k{background:#2c2721;color:#b9b0a0}
+html[data-theme="dark"] .mode,html[data-theme="dark"] .tipbox,html[data-theme="dark"] .witem,
+html[data-theme="dark"] .rg,html[data-theme="dark"] .chpick,html[data-theme="dark"] .filebtn,
+html[data-theme="dark"] .ghost-btn{background:#221f1b;border-color:#332e27}
+html[data-theme="dark"] .mode:hover,html[data-theme="dark"] .chpick:hover{background:#282420}
+html[data-theme="dark"] .chart .b{background:#332e27}
+html[data-theme="dark"] .go{background:#221f1b;color:var(--ink);border-color:#332e27}
+html[data-theme="dark"] .modal-box{background:#1d1b18}
+html[data-theme="dark"] .goalwrap .goaltext em{color:#8f877a}
+
+/* ---------- 顶栏图标按钮 ---------- */
+.icon-btn{background:none;border:1px solid var(--line);color:var(--muted);width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:13px;line-height:1}
+.icon-btn:hover{color:var(--ink);border-color:#c9bda4}
+
+/* ---------- 今日目标环 ---------- */
+.goalwrap{display:flex;align-items:center;gap:18px;padding:6px 0 2px}
+.ring circle:last-child{transition:stroke-dashoffset .6s ease}
+.goaltext{display:flex;flex-direction:column;line-height:1.2}
+.goaltext b{font-size:34px;font-variant-numeric:tabular-nums;letter-spacing:-1px}
+.goaltext span{font-size:12px;color:var(--muted)}
+.goaltext em{font-style:normal;font-size:11.5px;color:#9a917f;margin-top:4px}
+
+/* ---------- 未来 7 天 ---------- */
+.forecast{display:flex;align-items:flex-end;gap:8px;height:118px;padding-top:6px}
+.fcol{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;height:100%}
+.fbar{width:100%;max-width:34px;background:#e2d8c2;border-radius:5px 5px 0 0;min-height:3px}
+.fbar.has{background:var(--gold)}
+.fbar.today{background:var(--red)}
+.flb{font-size:10.5px;color:var(--muted)}
+.fnum{font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* ---------- 错题工具条 ---------- */
+.wbar{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:2px 0 12px;flex-wrap:wrap}
+.chips{display:flex;gap:6px}
+.chip{border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:99px;padding:4px 12px;font-size:12px;cursor:pointer;font-family:inherit}
+.chip.on{background:var(--red);border-color:var(--red);color:#fff}
+.search{flex:1;min-width:180px;max-width:280px;border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 12px;font-size:13px;font-family:inherit;color:var(--ink)}
+html[data-theme="dark"] .search,html[data-theme="dark"] .chip{background:#221f1b;border-color:#332e27}
+
+/* ---------- 反馈与设置 ---------- */
+.flag{margin-left:auto;font-size:12px;color:#9a917f}
+.flag:hover{color:var(--red)}
+.flag.done{color:var(--green)}
+.num{width:86px;border:1px solid var(--line);border-radius:9px;padding:7px 10px;font-size:13px;font-family:inherit;background:#fff;color:var(--ink)}
+html[data-theme="dark"] .num{background:#221f1b;border-color:#332e27}
+
+@media (max-width:900px){
+  .goalwrap{justify-content:flex-start}
+  .wbar{align-items:stretch}
+  .search{max-width:none;width:100%}
+  .forecast{height:96px}
+}
+html[data-theme="dark"] .ring circle:first-child{stroke:#332e27}
+html[data-theme="dark"] #ring-fg{stroke:#d4574a}
+html[data-theme="dark"] .bar{background:#332e27}
+html[data-theme="dark"] .opt.ok{background:#1e3329;border-color:#3f7f63}
+html[data-theme="dark"] .opt.bad{background:#3a1f1d;border-color:#b4524a}
+html[data-theme="dark"] .opt.dim{opacity:.45}
+html[data-theme="dark"] .expl-row b{color:#78c39d}
