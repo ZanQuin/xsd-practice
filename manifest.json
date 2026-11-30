@@ -1,0 +1,16 @@
+{
+  "name": "新时代期末练习",
+  "short_name": "新时代练习",
+  "description": "《新时代中国特色社会主义理论与实践》406 题练习：错题本、记忆曲线、章节统计。",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f2ea",
+  "theme_color": "#8c1d18",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
