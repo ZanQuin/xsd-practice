@@ -12,9 +12,12 @@ const Store = {
   db: null,
   load() {
     try { this.db = JSON.parse(localStorage.getItem(KEY)) || null; } catch (e) { this.db = null; }
-    if (!this.db) this.db = { version: 1, q: {}, srs: {}, log: [], days: {}, settings: { size: 20 } };
-    this.db.q ||= {}; this.db.srs ||= {}; this.db.log ||= []; this.db.days ||= {};
-    this.db.settings ||= { size: 20 };
+    if (!this.db) this.db = { version: 1, q: {}, srs: {}, log: [], days: {}, flags: {}, settings: { size: 20 } };
+    this.db.q ||= {}; this.db.srs ||= {}; this.db.log ||= []; this.db.days ||= {}; this.db.flags ||= {};
+    this.db.settings ||= {};
+    this.db.settings.size ||= 20;
+    this.db.settings.target ||= 30;
+    this.db.settings.theme ||= 'light';
     return this.db;
   },
   save() {
@@ -40,6 +43,12 @@ function updateBadges() {
   const bw = $('#badge-wrong'); const bd = $('#badge-due');
   if (bw) bw.textContent = w;
   if (bd) bd.textContent = d;
+}
+
+function applyTheme() {
+  document.documentElement.setAttribute('data-theme', DB.settings.theme === 'dark' ? 'dark' : 'light');
+  const b = $('#btn-theme');
+  if (b) b.textContent = DB.settings.theme === 'dark' ? '☀' : '◐';
 }
 
 function qState(id) { return DB.q[id] || (DB.q[id] = { seen: 0, right: 0, wrong: 0, streak: 0, last: 0 }); }
@@ -135,6 +144,37 @@ function renderHome() {
   $('#top-streak').textContent = `连续 ${streak()} 天`;
   $('#badge-wrong').textContent = wrongIds().length;
   $('#badge-due').textContent = dueIds().length;
+
+  // 今日目标环
+  const goal = DB.settings.target || 30;
+  const todayN = DB.days[dayKey()]?.n || 0;
+  const pct = Math.min(1, todayN / goal);
+  const ring = $('#ring-fg');
+  if (ring) ring.setAttribute('stroke-dashoffset', String(Math.round(314 * (1 - pct))));
+  $('#goal-num').textContent = todayN;
+  $('#goal-total').textContent = '/ ' + goal + ' 题';
+  $('#goal-tip').textContent = '每天 ' + goal + ' 题';
+  $('#goal-hint').textContent = todayN >= goal ? '今天达标了' : (todayN === 0 ? '还没开始' : '还差 ' + (goal - todayN) + ' 题');
+
+  // 未来 7 天复习量
+  const buckets = new Array(7).fill(0);
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  Object.values(DB.srs).forEach(x => {
+    if (!x.due) return;
+    const idx = Math.floor((x.due - t0.getTime()) / 86400000);
+    if (idx <= 0) buckets[0]++;
+    else if (idx < 7) buckets[idx]++;
+  });
+  const mx = Math.max(1, ...buckets);
+  const names = ['今天', '明天', '', '', '', '', ''];
+  const f = $('#forecast');
+  if (f) f.innerHTML = buckets.map((n, i) => {
+    const d = new Date(t0.getTime() + i * 86400000);
+    const lb = i === 0 ? '今天' : i === 1 ? '明天' : (d.getMonth() + 1) + '/' + d.getDate();
+    return '<div class="fcol"><div class="fnum">' + n + '</div>' +
+      '<div class="fbar ' + (n ? (i === 0 ? 'today has' : 'has') : '') + '" style="height:' + Math.round(n / mx * 100) + '%"></div>' +
+      '<div class="flb">' + lb + '</div></div>';
+  }).join('');
 
   const rows = chapterStats().map(c => {
     const pct = c.acc === null ? 0 : c.acc;
@@ -273,10 +313,25 @@ function updateTimer() {
 }
 
 /* ---------- 错题本 ---------- */
+let wf = { type: 'all', q: '' };
+
+function wrongFiltered() {
+  let ids = wrongIds();
+  if (wf.type !== 'all') ids = ids.filter(id => byId.get(id).type === wf.type);
+  if (wf.q.trim()) {
+    const k = wf.q.trim();
+    ids = ids.filter(id => byId.get(id).q.includes(k));
+  }
+  return ids;
+}
+
 function renderWrong() {
-  const ids = wrongIds();
+  const ids = wrongFiltered();
   const box = $('#wrong-list');
-  if (!ids.length) { box.innerHTML = '<p class="muted">还没有错题。做错的题会自动出现在这里。</p>'; return; }
+  if (!ids.length) {
+    box.innerHTML = '<p class="muted">' + (wrongIds().length ? '没有符合筛选条件的错题。' : '还没有错题。做错的题会自动出现在这里。') + '</p>';
+    return;
+  }
   box.innerHTML = ids.slice(0, 200).map((id, i) => {
     const q = byId.get(id);
     return `<div class="witem"><span class="idx">${i + 1}</span>
@@ -337,6 +392,10 @@ function renderStats() {
 /* ---------- 设置 ---------- */
 function renderSettings() {
   $('#store-info').textContent = `本机已记录：${Object.keys(DB.q).length} 题、${DB.log.length} 次作答，占用约 ${(JSON.stringify(DB).length / 1024).toFixed(1)} KB。`;
+  const t = $('#set-target'); if (t) t.value = DB.settings.target || 30;
+  const fn = Object.keys(DB.flags || {}).length;
+  const fi = $('#flag-info');
+  if (fi) fi.textContent = fn ? `已标记 ${fn} 道有疑问的题，导出记录时会一起带走。` : '遇到题干或答案有问题，练习页点“⚠ 题目有误”。';
 }
 
 /* ---------- 弹窗 ---------- */
@@ -366,6 +425,26 @@ function bind() {
     go(a.dataset.view);
   });
   $('#btn-settings').onclick = () => go('settings');
+  $('#btn-theme').onclick = () => {
+    DB.settings.theme = DB.settings.theme === 'dark' ? 'light' : 'dark';
+    Store.save(); applyTheme();
+  };
+  $$('#wrong-chips .chip').forEach(c => c.onclick = () => {
+    $$('#wrong-chips .chip').forEach(x => x.classList.toggle('on', x === c));
+    wf.type = c.dataset.f; renderWrong();
+  });
+  $('#wrong-search').oninput = e => { wf.q = e.target.value; renderWrong(); };
+  $('#btn-flag').onclick = () => {
+    if (!S) return;
+    const q = byId.get(S.ids[S.i]);
+    DB.flags[q.id] = Date.now(); Store.save();
+    const b = $('#btn-flag'); b.classList.add('done'); b.textContent = '✓ 已记录';
+    setTimeout(() => { b.classList.remove('done'); b.textContent = '⚠ 题目有误'; }, 1500);
+  };
+  $('#set-target').onchange = e => {
+    const v = Math.max(5, Math.min(200, parseInt(e.target.value, 10) || 30));
+    DB.settings.target = v; e.target.value = v; Store.save(); renderHome();
+  };
   $('#btn-menu').onclick = () => $('#side').classList.toggle('open');
   $('#btn-continue').onclick = () => startQuiz(recommend(DB.settings.size), '智能推荐');
   $$('.mode').forEach(b => b.onclick = () => {
@@ -428,6 +507,26 @@ function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.ra
 
 /* ---------- 启动 ---------- */
 bind();
+applyTheme();
 go('home');
+
+// PWA：注册 Service Worker（file:// 下会静默失败，不影响使用）
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+
+// 安装提示
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  const b = $('#btn-install'); if (b) b.hidden = false;
+});
+const ib = $('#btn-install');
+if (ib) ib.onclick = async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null; ib.hidden = true;
+};
 console.log('[新时代期末练习] 题库', QS.length, '题');
 })();
