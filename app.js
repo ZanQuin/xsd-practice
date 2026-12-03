@@ -357,10 +357,14 @@ function expHtml(q) {
     out.push('<p class="expl-note">' + esc(autoExp(q)) + '<br><span class="muted small">（教材中未检索到对应原句，以上为考点归纳）</span></p>');
   }
   if (q.type !== 'judge') {
+    const neg = /不属于|不包括|不是|不正确|说法错误|错误的是|除外|不符合/.test(q.q);
     const rows = q.o.map(o => {
       const ok = q.a.includes(o.k);
+      const why = neg
+        ? (ok ? '符合题意：本题为反向选择' : '表述本身成立，但不是本题答案')
+        : (ok ? '教材表述，正确项' : '干扰项，与教材不符');
       return '<li class="' + (ok ? 'good' : 'bad') + '"><b>' + o.k + '</b>' + esc(o.v) +
-        '<span class="why">' + (ok ? '教材表述，正确项' : '干扰项，与教材不符') + '</span></li>';
+        '<span class="why">' + why + '</span></li>';
     }).join('');
     out.push('<ul class="optexp">' + rows + '</ul>');
   } else {
@@ -373,7 +377,9 @@ function expHtml(q) {
 function autoExp(q) {
   if (q.type === 'judge') return q.a === '正确' ? '该表述与教材一致。' : '该表述与教材不符，注意题干中的绝对化或颠倒表述。';
   const texts = q.o.filter(o => q.a.includes(o.k)).map(o => `${o.k}. ${o.v}`).join('；');
-  if (q.type === 'single') return `本题考查教材原句的准确对应。正确项为 ${q.a}：${texts}。其余选项或偷换主体，或方向相反。`;
+  const neg = /不属于|不包括|不是|不正确|说法错误|错误的是|除外|不符合/.test(q.q);
+  if (neg) return `本题为反向选择，符合题意的是 ${q.a}：${texts}。其余三项表述本身成立，只是不满足“……不属于”的要求。`;
+  if (q.type === 'single') return `正确项为 ${q.a}：${texts}。其余选项或偷换主体，或方向相反。`;
   return `正确项为 ${q.a}：${texts}。漏选、多选均不得分。`;
 }
 
