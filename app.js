@@ -250,7 +250,7 @@ let S = null;
 
 function startQuiz(ids, title) {
   if (!ids.length) { toast('没有可用的题目'); return; }
-  S = { ids, i: 0, right: 0, done: 0, sel: new Set(), locked: false, t0: Date.now(), title };
+  S = { ids, i: 0, right: 0, done: 0, sel: new Set(), locked: false, results: {}, t0: Date.now(), title };
   go('practice');
   renderQ();
 }
@@ -258,15 +258,19 @@ function startQuiz(ids, title) {
 function renderQ() {
   const q = byId.get(S.ids[S.i]);
   if (!q) return finish();
-  S.sel = new Set(); S.locked = false;
+  const rec = S.results[S.i];
+  S.sel = new Set(rec ? rec.sel : []);
+  S.locked = !!rec;
   $('#q-counter').textContent = `${S.i + 1} / ${S.ids.length}`;
   $('#q-bar').style.width = `${(S.i) / S.ids.length * 100}%`;
   $('#q-tag').textContent = { single: '单选题', multi: '多选题', judge: '判断题' }[q.type];
   $('#q-ch').textContent = q.chn.replace(/^第[一二三四五六七八九十]+章\s*/, '');
   $('#q-stem').textContent = q.q;
   $('#q-exp').hidden = true;
-  $('#btn-next').hidden = true;
-  $('#btn-submit').hidden = q.type !== 'multi';
+  $('#btn-next').hidden = false;
+  $('#btn-prev').disabled = S.i === 0;
+  $('#btn-next').textContent = (S.i + 1 >= S.ids.length) ? '完成本组 →' : (rec ? '下一题 →' : '跳过 →');
+  $('#btn-submit').hidden = q.type !== 'multi' || !!rec;
   $('#q-hint').textContent = q.type === 'multi' ? '可多选，选好后点提交' : '选择后立即判定';
 
   const box = $('#q-opts');
@@ -278,6 +282,7 @@ function renderQ() {
     box.innerHTML = q.o.map(o => `<button class="opt" data-k="${o.k}"><span class="k">${o.k}</span><span>${esc(o.v)}</span></button>`).join('');
   }
   box.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => onPick(b, q)));
+  if (rec) paintResult(q, rec.sel, rec.ok, false);
   updateTimer();
 }
 
@@ -296,8 +301,9 @@ function onPick(btn, q) {
 function judge(q) {
   if (S.locked || !S.sel.size) return;
   S.locked = true;
-  const picked = [...S.sel].sort().join('');
-  const ok = picked === [...q.a].sort().join('');
+  const picked = [...S.sel].sort().join(',');
+  const want = (q.type === 'judge' ? [q.a] : q.a.split('')).sort().join(',');
+  const ok = picked === want;
   S.done++; if (ok) S.right++;
   recordAnswer(q, ok);
 
@@ -311,16 +317,57 @@ function judge(q) {
     b.disabled = true;
   });
 
+  S.results[S.i] = { sel: [...S.sel], ok };
+  paintResult(q, [...S.sel], ok, true);
+}
+
+function paintResult(q, sel, ok, fresh) {
+  const box = $('#q-opts');
+  box.querySelectorAll('.opt').forEach(b => {
+    const k = b.dataset.k;
+    if (q.a.includes(k)) b.classList.add('ok');
+    else if (sel.includes(k)) b.classList.add('bad');
+    else b.classList.add('dim');
+    b.disabled = true;
+  });
   const exp = $('#q-exp');
   exp.hidden = false;
   $('#exp-ans').textContent = q.type === 'judge' ? q.a : q.a.split('').join('、');
-  $('#exp-text').textContent = q.exp || autoExp(q);
+  $('#exp-text').innerHTML = expHtml(q);
   $('#exp-ref').textContent = `${q.chn}　第 ${q.no} 题`;
   $('#btn-next').hidden = false;
   $('#btn-submit').hidden = true;
   $('#q-hint').textContent = ok ? '答对了' : '答错了，已加入错题本';
-  $('#btn-next').textContent = (S.i + 1 >= S.ids.length) ? '查看结果 →' : '下一题 →';
-  $('#btn-next').focus();
+  $('#btn-next').textContent = (S.i + 1 >= S.ids.length) ? '完成本组 →' : '下一题 →';
+  if (fresh) {
+    $('#btn-next').focus();
+    requestAnimationFrame(() => {
+      const r = exp.getBoundingClientRect();
+      if (r.bottom > window.innerHeight - 24) exp.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    });
+  }
+}
+
+function expHtml(q) {
+  const out = [];
+  if (q.exp) out.push('<p class="expl-note">' + esc(q.exp) + '</p>');
+  if (q.src) {
+    out.push('<div class="expl-quote">“' + esc(q.src.t) + '”<i>教材第 ' + q.src.p + ' 页</i></div>');
+  } else if (!q.exp) {
+    out.push('<p class="expl-note">' + esc(autoExp(q)) + '<br><span class="muted small">（教材中未检索到对应原句，以上为考点归纳）</span></p>');
+  }
+  if (q.type !== 'judge') {
+    const rows = q.o.map(o => {
+      const ok = q.a.includes(o.k);
+      return '<li class="' + (ok ? 'good' : 'bad') + '"><b>' + o.k + '</b>' + esc(o.v) +
+        '<span class="why">' + (ok ? '教材表述，正确项' : '干扰项，与教材不符') + '</span></li>';
+    }).join('');
+    out.push('<ul class="optexp">' + rows + '</ul>');
+  } else {
+    out.push('<ul class="optexp"><li class="' + (q.a === '正确' ? 'good' : 'bad') + '"><b>' + q.a + '</b>' +
+      (q.a === '正确' ? '题干表述与教材一致' : '题干表述与教材结论相反，注意绝对化或主体颠倒') + '</li></ul>');
+  }
+  return out.join('');
 }
 
 function autoExp(q) {
@@ -332,8 +379,14 @@ function autoExp(q) {
 
 function nextQ() {
   if (!S) return;
+  if (!S.results[S.i]) toast('未作答，已跳过');
   if (S.i + 1 >= S.ids.length) return finish();
   S.i++; renderQ();
+}
+
+function prevQ() {
+  if (!S || S.i === 0) return;
+  S.i--; renderQ();
 }
 
 function finish() {
@@ -522,8 +575,10 @@ function bind() {
   };
   $$('#view-start .tabpane[data-pane="rand"] .mode').forEach(b => b.onclick = () => {
     const n = +b.dataset.n;
+    if (n === 0) return startQuiz(fullBank(), '全库练习');
     startQuiz(shuffle(QS.map(q => q.id)).slice(0, n), '随机 ' + n + ' 题');
   });
+  $('#btn-all-bank').onclick = () => startQuiz(fullBank(), '全库练习');
   $$('#view-start .tabpane[data-pane="spec"] .mode').forEach(b => b.onclick = () => {
     const t = b.dataset.type;
     const name = { single: '单选', multi: '多选', judge: '判断' }[t];
@@ -533,6 +588,7 @@ function bind() {
   $('#btn-quit').onclick = quitQuiz;
   $('#btn-submit').onclick = () => { if (S && S.sel.size) judge(byId.get(S.ids[S.i])); };
   $('#btn-next').onclick = nextQ;
+  $('#btn-prev').onclick = prevQ;
   $('#btn-redo-wrong').onclick = () => { const ids = wrongIds(); if (!ids.length) return toast('错题本是空的'); startQuiz(ids, '错题重练'); };
   $('#btn-review-now').onclick = () => { const ids = dueIds(); if (!ids.length) return toast('今天没有到期题目'); startQuiz(ids, '到期复习'); };
   $('#modal-x').onclick = () => $('#modal').hidden = true;
@@ -579,6 +635,10 @@ function bind() {
       else if (!$('#btn-submit').hidden) $('#btn-submit').click();
     }
   });
+}
+
+function fullBank() {
+  return QS.slice().sort((a, b) => a.ch - b.ch || a.type.localeCompare(b.type) || a.no - b.no).map(q => q.id);
 }
 
 function switchTab(tab) {

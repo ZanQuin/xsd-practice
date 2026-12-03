@@ -1,6 +1,6 @@
 /* 新时代期末练习 · Service Worker
    策略：在线时优先取网络（保证更新立刻生效），断网回落到缓存。 */
-const CACHE = 'xsd-practice-v3';
+const CACHE = 'xsd-practice-v4';
 const ASSETS = [
   './', './index.html', './style.css', './data.js', './app.js',
   './manifest.json', './icon-192.png', './icon-512.png'

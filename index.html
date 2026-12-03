@@ -17,7 +17,7 @@
 <meta property="og:description" content="做完即判，错题自动进本，按记忆曲线安排复习。">
 <meta property="og:image" content="og-cover.png">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="stylesheet" href="style.css?v=15">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <div class="app" id="app">
@@ -138,6 +138,7 @@
             <button class="primary" id="btn-rec-start">开始这一组</button>
             <span class="muted small">每组 <b id="rec-size">20</b> 题</span>
             <button class="filebtn" id="rec-size-btn">改题量</button>
+            <button class="filebtn" id="btn-all-bank">全库顺序 406 题</button>
           </div>
         </div>
       </div>
@@ -156,6 +157,7 @@
             <button class="mode" data-n="10"><b>10 题</b><span>碎片时间</span></button>
             <button class="mode" data-n="20"><b>20 题</b><span>常规一组</span></button>
             <button class="mode" data-n="50"><b>50 题</b><span>整块时间</span></button>
+            <button class="mode" data-n="0"><b>全部 406 题</b><span>按章节顺序做完整题库</span></button>
           </div>
         </div>
       </div>
@@ -184,6 +186,7 @@
         <h2 class="qstem" id="q-stem"></h2>
         <div class="opts" id="q-opts"></div>
         <div class="qfoot">
+          <button class="ghost-nav" id="btn-prev">← 上一题</button>
           <button class="primary" id="btn-submit" hidden>提交答案</button>
           <button class="primary" id="btn-next" hidden>下一题 →</button>
           <span class="muted" id="q-hint">选择后立即判定</span>
@@ -266,7 +269,7 @@
   </div>
 </div>
 
-<script src="data.js?v=15"></script>
-<script src="app.js?v=15"></script>
+<script src="data.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>
